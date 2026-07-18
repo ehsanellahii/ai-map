@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI field map — real examples, taken apart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E7ECEF;--card:#FFFFFF;--ink:#0F1E2B;--muted:#5D6E7C;--line:#C7D2D9;
+  --build:#3A34A8;--build-soft:#E6E4F7;
+  --use:#0F6E5C;--use-soft:#DEEDE8;
+  --ask:#9A4A22;--ask-soft:#F6E7DE;
+  --run:#42535F;--run-soft:#E3E9ED;
+  --none:#6B4E8C;--none-soft:#EDE6F4;
+  --shell:#F5F8F9;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+.pagenav{display:flex;margin:28px 0 0;border:1px solid var(--ink);width:fit-content;max-width:100%;flex-wrap:wrap}
+.pagenav a{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:9px 14px;text-decoration:none;color:var(--muted);border-right:1px solid var(--ink)}
+.pagenav a:last-child{border-right:none}
+.pagenav a[aria-current="page"]{background:var(--ink);color:var(--paper)}
+.pagenav a:hover:not([aria-current]){background:var(--card);color:var(--ink)}
+
+.masthead{padding:20px 0 30px;border-bottom:2px solid var(--ink)}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+h1{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(32px,5.5vw,54px);line-height:1.04;letter-spacing:-.03em;margin:0 0 16px}
+h1 em{font-style:normal;color:var(--muted)}
+.standfirst{max-width:64ch;margin:0;color:var(--muted);font-size:17px}
+
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 0}
+.key{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:5px 9px;border:1px solid currentColor}
+.k-build{color:var(--build);background:var(--build-soft)}
+.k-use{color:var(--use);background:var(--use-soft)}
+.k-ask{color:var(--ask);background:var(--ask-soft)}
+.k-run{color:var(--run);background:var(--run-soft)}
+.k-none{color:var(--none);background:var(--none-soft)}
+
+.toolbar{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line);padding:12px 0;margin:28px 0 34px}
+.toolbar-inner{max-width:1180px;margin:0 auto;padding:0 24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#q{flex:1;min-width:190px;padding:9px 12px;border:1px solid var(--line);background:var(--card);font-family:"IBM Plex Sans",sans-serif;font-size:14px;color:var(--ink);border-radius:0}
+#q:focus{outline:2px solid var(--build);outline-offset:1px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:6px 10px;border:1px solid var(--line);background:var(--card);cursor:pointer;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.chip:focus-visible{outline:2px solid var(--build);outline-offset:1px}
+.count{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);white-space:nowrap}
+
+.group{margin:0 0 12px}
+.group h2{font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:24px;letter-spacing:-.02em;margin:34px 0 4px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.group p.note{color:var(--muted);font-size:14px;margin:0 0 20px;max-width:66ch}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.ex{background:var(--card);border:1px solid var(--line);padding:18px 20px;display:flex;flex-direction:column}
+.ex h3{font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:17px;margin:0 0 2px;letter-spacing:-.01em}
+.ex .sub{font-size:13px;color:var(--muted);margin:0 0 14px}
+.rows{margin:0 0 14px;padding:0;list-style:none;flex:1}
+.rows li{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:6px 0;border-bottom:1px dotted var(--line);font-size:13.5px}
+.rows li:last-child{border-bottom:none}
+.rows .lab{flex:1}
+.rows .cat{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border:1px solid currentColor;white-space:nowrap;flex-shrink:0}
+.verdict{font-size:13px;border-left:3px solid var(--line);padding:8px 0 8px 12px;color:var(--muted);margin:0}
+.verdict b{color:var(--ink);font-weight:500}
+.hide{display:none !important}
+mark{background:#FFE9A8;color:inherit;padding:0 1px}
+
+.pin{border-left:3px solid var(--ink);background:var(--card);padding:18px 20px;margin:40px 0 0}
+.pin b{font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:16px}
+.pin p{margin:10px 0 0;font-size:14.5px}
+.empty{padding:40px 0;color:var(--muted);font-family:"IBM Plex Mono",monospace;font-size:13px}
+footer{border-top:2px solid var(--ink);padding:22px 0 60px;font-size:13px;color:var(--muted);margin-top:50px}
+@media print{body{background:#fff}.toolbar,.pagenav{display:none}.ex{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="pagenav">
+    <a href="index.html">1 · Visual map</a>
+    <a href="ai-field-notes.html">2 · Full breakdown</a>
+    <a href="ai-field-examples.html" aria-current="page">3 · Examples</a>
+  </nav>
+
+  <header class="masthead">
+    <p class="eyebrow">Page three · worked examples</p>
+    <h1>Things you already use,<br><em>taken apart layer by layer</em></h1>
+    <p class="standfirst">Every product below is a stack of several disciplines, not one. The tag on each row says which family that specific piece belongs to — that is the whole point of the page.</p>
+    <div class="legend">
+      <span class="key k-build">Make models</span>
+      <span class="key k-use">Use models</span>
+      <span class="key k-ask">Answer questions</span>
+      <span class="key k-run">Keep it running</span>
+      <span class="key k-none">Not AI at all</span>
+    </div>
+  </header>
+</div>
+
+<div class="toolbar">
+  <div class="toolbar-inner">
+    <input id="q" type="search" placeholder="Search — spam, fraud, RAG, embeddings, YOLO…" aria-label="Search examples">
+    <div class="chips" id="chips">
+      <button class="chip" data-f="all" aria-pressed="true">All</button>
+      <button class="chip" data-f="build" aria-pressed="false">Make models</button>
+      <button class="chip" data-f="use" aria-pressed="false">Use models</button>
+      <button class="chip" data-f="ask" aria-pressed="false">Answer questions</button>
+      <button class="chip" data-f="run" aria-pressed="false">Keep it running</button>
+    </div>
+    <span class="count" id="count"></span>
+  </div>
+</div>
+
+<div class="wrap">
+  <main id="out"></main>
+
+  <div class="pin">
+    <b>The pattern to notice</b>
+    <p>Almost nothing on this page is one discipline. The visible feature is usually applied LLM engineering or a single model, but underneath it there is classical ML doing the ranking, data science deciding what to optimise, and MLOps keeping it alive. When a job ad says "AI engineer", look at which rows they actually own.</p>
+  </div>
+
+  <footer>
+    <div>Back to <a href="index.html" style="color:var(--build)">page one</a> · or read <a href="ai-field-notes.html" style="color:var(--build)">page two</a></div>
+  </footer>
+</div>
+
+<script>
+var DATA = [
+{g:"On your phone, every day", note:"Things most people never think of as AI. Nearly all of it is classical machine learning, not chatbots.", items:[
+
+{n:"ChatGPT / Claude", s:"The one everyone means by 'AI'", v:"A deep learning model wrapped in applied engineering.", rows:[
+ ["Learning language from raw text","Self-supervised · build"],
+ ["Transformer architecture","Deep learning · build"],
+ ["Being helpful, not just fluent","RLHF alignment · build"],
+ ["Searching the web mid-answer","RAG · use"],
+ ["Calling tools and running code","Function calling · use"],
+ ["Reading an image you upload","Multimodal · build"],
+ ["Serving millions of requests","LLMOps · run"]]},
+
+{n:"Google Search", s:"Layers stacked over 25 years", v:"An old information-retrieval system with ML added on top, then an LLM on top of that.", rows:[
+ ["Keyword matching, PageRank","Information retrieval · none"],
+ ["Understanding what you meant","NLP · build"],
+ ["Semantic / vector search","Embeddings · build"],
+ ["Ordering the ten blue links","Learning to rank · build"],
+ ["Filtering spam sites","Classification · build"],
+ ["The AI overview at the top","RAG · use"]]},
+
+{n:"Instagram or TikTok feed", s:"The most optimised ML on earth", v:"Ranking, not generation. Pure supervised learning at enormous scale.", rows:[
+ ["Predicting if you'll watch","Classification · build"],
+ ["Finding candidate posts","Recommenders · build"],
+ ["Understanding video content","Computer vision · build"],
+ ["Detecting harmful content","Classification · build"],
+ ["Deciding what 'engagement' means","Product analytics · ask"],
+ ["Sub-second response","Serving infra · run"]]},
+
+{n:"Gmail spam filter", s:"The oldest ML most people touch", v:"Textbook supervised classification, running since long before deep learning.", rows:[
+ ["Is this spam or not","Binary classification · build"],
+ ["Turning email into features","Feature engineering · build"],
+ ["Marking it 'not spam'","Labelled training data · build"],
+ ["Spammers changing tactics","Concept drift · run"],
+ ["Smart Compose suggestions","Language model · build"]]},
+
+{n:"Face ID / photo unlock", s:"Runs entirely on the device", v:"Computer vision, compressed small enough to fit in your pocket.", rows:[
+ ["Finding a face in the frame","Object detection · build"],
+ ["Matching it to you","Face embeddings · build"],
+ ["Photo of a photo won't work","Anti-spoofing · build"],
+ ["Fitting on phone hardware","Quantisation · build"]]},
+
+{n:"Photo app search for 'beach'", s:"You never labelled anything", v:"Vision embeddings plus vector search — the same machinery as RAG, applied to pixels.", rows:[
+ ["Recognising objects and scenes","Image classification · build"],
+ ["Text query matching an image","Multimodal · build"],
+ ["Grouping the same person","Clustering · build"],
+ ["Finding the closest match","Vector search · use"]]},
+
+{n:"Autocorrect and keyboard suggestions", s:"Predictive text on every tap", v:"A small language model, on-device, trained partly on your own typing.", rows:[
+ ["Guessing the next word","Language modelling · build"],
+ ["Learning your vocabulary","Personalisation · build"],
+ ["Training without uploading text","Federated learning · run"]]},
+
+{n:"Siri / Alexa / Google Assistant", s:"Three models in a trench coat", v:"A pipeline: speech in, intent classified, speech out.", rows:[
+ ["Hearing the wake word","Audio classification · build"],
+ ["Turning speech into text","Speech to text · build"],
+ ["Working out what you want","Intent classification · build"],
+ ["Newer versions reasoning","LLM · use"],
+ ["Speaking the answer","Text to speech · build"]]},
+
+{n:"WhatsApp voice note transcripts", s:"Speech to text, quietly everywhere", v:"One model doing one job well — no agents, no reasoning.", rows:[
+ ["Audio to text","Speech recognition · build"],
+ ["Coping with accents and noise","Robustness · build"],
+ ["Detecting the language","Classification · build"]]}
+]},
+
+{g:"Running invisibly around you", note:"Systems that decide something about you without a screen involved. Mostly classical ML, because it must be fast, cheap and explainable.", items:[
+
+{n:"Your card getting declined", s:"Fraud detection in ~50ms", v:"Gradient boosting on tabular data. Deep learning would be slower and harder to justify legally.", rows:[
+ ["Amount, location, time features","Feature engineering · build"],
+ ["Fraud is 0.1% of rows","Imbalanced classification · build"],
+ ["The actual model","XGBoost · build"],
+ ["Unusual pattern for you","Anomaly detection · build"],
+ ["'Why was I flagged?'","Interpretability · build"],
+ ["Fraudsters adapting","Drift monitoring · run"],
+ ["Scoring live transactions","Streaming infra · run"]]},
+
+{n:"Google Maps arrival time", s:"A forecast, not a lookup", v:"Time series and graph problems — the routing itself is not machine learning.", rows:[
+ ["Shortest path calculation","Graph algorithms · none"],
+ ["Predicting traffic in 20 min","Time series · build"],
+ ["Road network as a graph","Graph neural network · build"],
+ ["Live phone location data","Data pipelines · run"]]},
+
+{n:"Netflix home screen", s:"Every row is a separate model", v:"Recommenders plus vision plus experimentation. No LLM in the core.", rows:[
+ ["'Because you watched'","Collaborative filtering · build"],
+ ["Matching genre and mood","Content-based · build"],
+ ["Ordering the rows","Ranking · build"],
+ ["Which thumbnail you see","Computer vision + A/B · ask"],
+ ["Will this user cancel","Churn prediction · build"],
+ ["Loading instantly worldwide","Serving · run"]]},
+
+{n:"Spotify Discover Weekly", s:"Taste modelled from behaviour", v:"Audio deep learning feeding a recommender.", rows:[
+ ["Listeners like you","Collaborative filtering · build"],
+ ["Tempo, mood, genre from audio","CNN on spectrograms · build"],
+ ["What plays next","Sequence models · build"],
+ ["The AI DJ voice","LLM + TTS · use"],
+ ["Fake streams and bots","Anomaly detection · build"]]},
+
+{n:"Amazon 'frequently bought together'", s:"Two different techniques, one row", v:"Half of it predates machine learning entirely.", rows:[
+ ["Basket co-occurrence","Association rules · build"],
+ ["Personalised picks","Recommenders · build"],
+ ["Demand forecasting","Time series · build"],
+ ["Dynamic pricing","Optimisation · build"],
+ ["Fake review detection","Classification · build"]]},
+
+{n:"Uber / Bolt price surging", s:"Optimisation more than prediction", v:"Forecasting feeds an optimiser. The pricing rule itself is often just business logic.", rows:[
+ ["Demand in the next 10 min","Time series · build"],
+ ["ETA for your driver","Regression · build"],
+ ["Matching riders to drivers","Optimisation · none"],
+ ["Was surge worth it","Experimentation · ask"]]},
+
+{n:"Weather forecast", s:"Physics first, ML catching up", v:"Numerical simulation for decades; ML models now match or beat it in some windows.", rows:[
+ ["Atmospheric simulation","Numerical physics · none"],
+ ["Newer forecast models","Deep learning · build"],
+ ["Correcting local bias","Regression · build"]]},
+
+{n:"CCTV and supermarket cameras", s:"Detection running continuously", v:"Object detection at the edge, on cheap hardware.", rows:[
+ ["Spotting people and objects","Object detection · build"],
+ ["Following across frames","Tracking · build"],
+ ["Reading number plates","OCR · build"],
+ ["Running on-site, not cloud","Edge deployment · run"]]},
+
+{n:"Tesla Autopilot", s:"No generative AI anywhere", v:"Perception and control. The hardest end of deep learning.", rows:[
+ ["Reading camera feeds","CNN / vision transformer · build"],
+ ["Pedestrians, cones, cars","Object detection · build"],
+ ["Where the road surface is","Segmentation · build"],
+ ["Where that car will go","Trajectory prediction · build"],
+ ["Deciding to brake or steer","Planning + RL · build"],
+ ["Running on car hardware","Quantisation, pruning · run"]]},
+
+{n:"Hospital scan analysis", s:"Vision with a regulator watching", v:"Technically ordinary computer vision; the hard part is trust and approval.", rows:[
+ ["Finding a tumour in a scan","Segmentation · build"],
+ ["Flagging urgent cases","Classification · build"],
+ ["Showing why it flagged","Interpretability · build"],
+ ["Proving it works","Clinical trials · ask"]]}
+]},
+
+{g:"What you would actually be asked to build", note:"If you get hired into AI in the next two years, it will most likely be one of these. Notice how little model training is involved in the first two.", items:[
+
+{n:"'Chat with our documents' bot", s:"The most common AI project in companies", v:"Zero model training. This is RAG, end to end, and it needs almost no maths.", rows:[
+ ["Loading PDFs and wiki pages","Data pipeline · run"],
+ ["Splitting into pieces","Chunking · use"],
+ ["Turning text into vectors","Embedding model · use"],
+ ["Storing them","Vector database · use"],
+ ["Finding relevant chunks","Similarity search · use"],
+ ["Picking the best few","Reranking · use"],
+ ["Writing the answer","Prompt engineering · use"],
+ ["Citing the source","Grounding · use"],
+ ["Blocking bad output","Guardrails · use"],
+ ["Logging every call","Tracing · run"]]},
+
+{n:"An agent that books your travel", s:"Where LangGraph lives", v:"The model is a component. The engineering is the graph around it.", rows:[
+ ["Breaking the goal into steps","Planning · use"],
+ ["Calling flight and hotel APIs","Tool use · use"],
+ ["Exposing those tools","MCP · use"],
+ ["The loop, retries, branching","LangGraph state machine · use"],
+ ["Remembering your seat choice","Memory · use"],
+ ["Checking its own work","Reflection · use"],
+ ["Asking before paying","Human in the loop · use"],
+ ["Several agents cooperating","Multi-agent · use"]]},
+
+{n:"Customer churn prediction", s:"The classic first ML job", v:"Tabular supervised learning. Still where most business value sits.", rows:[
+ ["Which customers leave","Binary classification · build"],
+ ["Building useful features","Feature engineering · build"],
+ ["The model itself","XGBoost / logistic · build"],
+ ["Which customers to target","Business analysis · ask"],
+ ["Did the campaign work","A/B testing · ask"],
+ ["Retraining monthly","Pipelines · run"]]},
+
+{n:"Demand forecasting for a shop", s:"How much to order next week", v:"Time series. Often a simple model beats a neural network here.", rows:[
+ ["Baseline forecast","ARIMA / Prophet · build"],
+ ["Seasonality and holidays","Decomposition · build"],
+ ["Many products at once","Global models · build"],
+ ["Cost of over vs under ordering","Business framing · ask"]]},
+
+{n:"Support ticket routing", s:"Small, boring, very valuable", v:"Text classification. An LLM can do it zero-shot, but a small model is cheaper at volume.", rows:[
+ ["Which team gets this","Text classification · build"],
+ ["Urgent or not","Sentiment · build"],
+ ["Or just ask a model","Zero-shot prompting · use"],
+ ["Cheaper at high volume","Small-model fallback · use"]]},
+
+{n:"'Why did revenue drop?' dashboard", s:"Not AI at all", v:"No model is deployed. Still one of the best paid roles in the field.", rows:[
+ ["Pulling the numbers","SQL · ask"],
+ ["Cleaning them","pandas · ask"],
+ ["Where exactly it dropped","Cohort + funnel · ask"],
+ ["Is the drop even real","Hypothesis testing · ask"],
+ ["Price change or seasonality","Causal inference · ask"],
+ ["Explaining it to leadership","Data storytelling · ask"]]},
+
+{n:"Image generation — Midjourney, DALL·E", s:"Generative, but not a language model", v:"Diffusion models. A different family from LLMs, often steered by one.", rows:[
+ ["Turning noise into an image","Diffusion · build"],
+ ["Matching text to image","Text–image embeddings · build"],
+ ["Editing part of an image","Inpainting · build"],
+ ["Fine-tuning on your style","LoRA · build"],
+ ["Rewriting your prompt","LLM · use"]]},
+
+{n:"AI voice cloning and dubbing", s:"Speech generation stack", v:"Three models in sequence, each solvable separately.", rows:[
+ ["Transcribing the original","Speech to text · build"],
+ ["Translating it","NLP · build"],
+ ["Speaking in that voice","Voice synthesis · build"],
+ ["Matching the lips","Computer vision · build"]]},
+
+{n:"Coding assistants", s:"Autocomplete that grew up", v:"An LLM plus retrieval over your codebase plus agent loops for multi-file edits.", rows:[
+ ["Predicting the next lines","Code LLM · build"],
+ ["Knowing your repo","RAG over code · use"],
+ ["Editing several files","Agent loop · use"],
+ ["Running tests and fixing","Tool use · use"]]}
+]}
+];
+
+(function(){
+  var out = document.getElementById('out');
+  var q = document.getElementById('q');
+  var count = document.getElementById('count');
+  var family = 'all';
+  var famClass = {build:'k-build', use:'k-use', ask:'k-ask', run:'k-run', none:'k-none'};
+
+  DATA.forEach(function(group){
+    var sec = document.createElement('div');
+    sec.className = 'group';
+    var h = document.createElement('h2'); h.textContent = group.g; sec.appendChild(h);
+    var n = document.createElement('p'); n.className = 'note'; n.textContent = group.note; sec.appendChild(n);
+    var grid = document.createElement('div'); grid.className = 'grid';
+
+    group.items.forEach(function(it){
+      var card = document.createElement('div'); card.className = 'ex';
+      var fams = {};
+      var rows = it.rows.map(function(r){
+        var parts = r[1].split(' · ');
+        var fam = parts[1] || 'build';
+        fams[fam] = true;
+        return {lab:r[0], cat:parts[0], fam:fam};
+      });
+      card.dataset.fams = Object.keys(fams).join(' ');
+
+      var html = '<h3>' + it.n + '</h3><p class="sub">' + it.s + '</p><ul class="rows">';
+      rows.forEach(function(r){
+        html += '<li><span class="lab">' + r.lab + '</span><span class="cat ' + famClass[r.fam] + '">' + r.cat + '</span></li>';
+      });
+      html += '</ul><p class="verdict"><b>In short:</b> ' + it.v + '</p>';
+      card.innerHTML = html;
+      grid.appendChild(card);
+    });
+
+    sec.appendChild(grid);
+    out.appendChild(sec);
+  });
+
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.ex'));
+  var groups = Array.prototype.slice.call(document.querySelectorAll('.group'));
+  cards.forEach(function(c){ c.dataset.text = c.textContent.toLowerCase(); c.dataset.html = c.innerHTML; });
+
+  function apply(){
+    var term = q.value.trim().toLowerCase();
+    var shown = 0;
+    cards.forEach(function(c){
+      var famOk = family === 'all' || c.dataset.fams.indexOf(family) !== -1;
+      var textOk = !term || c.dataset.text.indexOf(term) !== -1;
+      var vis = famOk && textOk;
+      c.classList.toggle('hide', !vis);
+      c.innerHTML = c.dataset.html;
+      if (vis && term){
+        var re = new RegExp('(' + term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')','gi');
+        c.innerHTML = c.dataset.html.replace(/>([^<]+)</g, function(m, txt){
+          return '>' + txt.replace(re, '<mark>$1</mark>') + '<';
+        });
+      }
+      if (vis) shown++;
+    });
+    groups.forEach(function(g){
+      g.classList.toggle('hide', !g.querySelector('.ex:not(.hide)'));
+    });
+    count.textContent = shown + (shown === 1 ? ' example' : ' examples');
+  }
+
+  q.addEventListener('input', apply);
+  document.querySelectorAll('.chip').forEach(function(c){
+    c.addEventListener('click', function(){
+      family = c.dataset.f;
+      document.querySelectorAll('.chip').forEach(function(o){ o.setAttribute('aria-pressed', String(o === c)); });
+      apply();
+    });
+  });
+  apply();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI field map — what sits under what</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E7ECEF;
+  --card:#FFFFFF;
+  --ink:#0F1E2B;
+  --muted:#5D6E7C;
+  --line:#C7D2D9;
+  --build:#3A34A8;
+  --build-soft:#E6E4F7;
+  --use:#0F6E5C;
+  --use-soft:#DEEDE8;
+  --ask:#9A4A22;
+  --ask-soft:#F6E7DE;
+  --run:#42535F;
+  --run-soft:#E3E9ED;
+  --shell:#F5F8F9;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:"IBM Plex Sans",system-ui,sans-serif;
+  font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;
+}
+a{color:inherit}
+
+/* ---------- shell ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.pagenav{display:flex;gap:0;margin:28px 0 0;border:1px solid var(--ink);width:fit-content;max-width:100%;flex-wrap:wrap}
+.pagenav a{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  padding:9px 14px;text-decoration:none;color:var(--muted);border-right:1px solid var(--ink)
+}
+.pagenav a:last-child{border-right:none}
+.pagenav a[aria-current="page"]{background:var(--ink);color:var(--paper)}
+.pagenav a:hover:not([aria-current]){background:var(--card);color:var(--ink)}
+.masthead{padding:20px 0 32px;border-bottom:2px solid var(--ink)}
+.eyebrow{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--muted);margin:0 0 14px
+}
+h1{
+  font-family:"Space Grotesk",sans-serif;font-weight:700;
+  font-size:clamp(34px,6vw,60px);line-height:1.02;letter-spacing:-.03em;margin:0 0 16px;
+}
+h1 em{font-style:normal;color:var(--muted)}
+.standfirst{max-width:60ch;margin:0;color:var(--muted);font-size:17px}
+
+/* ---------- depth stack (signature) ---------- */
+.stack{margin:34px 0 0;border:1px solid var(--line);background:var(--card);padding:20px}
+.stack-title{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+.ring{position:relative;border:1px solid var(--line);border-left:3px solid var(--ink);padding:12px 14px;background:var(--shell)}
+.ring + .ring{margin-top:0;margin-left:clamp(10px,4vw,44px);border-top:none}
+.ring b{font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:15px;display:block}
+.ring span{font-size:13px;color:var(--muted)}
+.ring:nth-child(2){border-left-color:var(--run)}
+.ring:nth-child(3){border-left-color:var(--build)}
+.ring:nth-child(4){border-left-color:var(--build)}
+.ring:nth-child(5){border-left-color:var(--use)}
+.ring:nth-child(6){border-left-color:var(--use);background:var(--use-soft)}
+
+/* ---------- toolbar ---------- */
+.toolbar{
+  position:sticky;top:0;z-index:20;background:var(--paper);
+  border-bottom:1px solid var(--line);padding:12px 0;margin-bottom:36px
+}
+.toolbar-inner{max-width:1180px;margin:0 auto;padding:0 24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#q{
+  flex:1;min-width:200px;padding:9px 12px;border:1px solid var(--line);background:var(--card);
+  font-family:"IBM Plex Sans",sans-serif;font-size:14px;color:var(--ink);border-radius:0
+}
+#q:focus{outline:2px solid var(--build);outline-offset:1px}
+.count{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);white-space:nowrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+  padding:6px 10px;border:1px solid var(--line);background:var(--card);cursor:pointer;color:var(--muted)
+}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.chip:focus-visible{outline:2px solid var(--build);outline-offset:1px}
+
+/* ---------- sections ---------- */
+main{padding-bottom:80px}
+section{margin:0 0 52px;scroll-margin-top:70px}
+.sec-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+h2{font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:26px;letter-spacing:-.02em;margin:0}
+.tag{
+  font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+  padding:4px 8px;border:1px solid currentColor
+}
+.t-build{color:var(--build);background:var(--build-soft)}
+.t-use{color:var(--use);background:var(--use-soft)}
+.t-ask{color:var(--ask);background:var(--ask-soft)}
+.t-run{color:var(--run);background:var(--run-soft)}
+.sec-note{color:var(--muted);font-size:14px;max-width:66ch;margin:10px 0 20px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);padding:16px 18px}
+.card h3{
+  font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:15px;margin:0 0 4px;letter-spacing:-.01em
+}
+.card p{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.card ul{margin:0;padding:0;list-style:none}
+.card li{
+  font-size:13.5px;padding:3px 0;border-bottom:1px dotted var(--line);
+  display:flex;justify-content:space-between;gap:10px
+}
+.card li:last-child{border-bottom:none}
+.card li i{font-style:normal;color:var(--muted);font-family:"IBM Plex Mono",monospace;font-size:11px;text-align:right;flex-shrink:0}
+mark{background:#FFE9A8;color:inherit;padding:0 1px}
+.hide{display:none !important}
+
+.pin{
+  border-left:3px solid var(--ink);background:var(--card);padding:16px 18px;margin:26px 0 0
+}
+.pin b{font-family:"Space Grotesk",sans-serif;font-weight:500}
+.pin ol{margin:10px 0 0;padding-left:20px}
+.pin li{margin-bottom:8px;font-size:14px}
+
+.empty{padding:40px 0;color:var(--muted);font-family:"IBM Plex Mono",monospace;font-size:13px}
+
+footer{border-top:2px solid var(--ink);padding:22px 0 60px;font-size:13px;color:var(--muted)}
+
+@media (max-width:600px){
+  .masthead{padding:36px 0 24px}
+  .ring + .ring{margin-left:12px}
+}
+@media print{
+  body{background:#fff}
+  .toolbar{display:none}
+  section{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="pagenav">
+    <a href="index.html" aria-current="page">1 · Visual map</a>
+    <a href="ai-field-notes.html">2 · Full breakdown</a>
+    <a href="ai-field-examples.html">3 · Examples</a>
+  </nav>
+  <header class="masthead">
+    <p class="eyebrow">Page one · orientation map</p>
+    <h1>The AI field,<br><em>sorted by what sits under what</em></h1>
+    <p class="standfirst">Not a curriculum and not a timeline. This is a lookup sheet for when you forget whether something is a branch, a technique, or a job title.</p>
+
+    <div class="stack">
+      <p class="stack-title">The nesting — each ring is a subset of the one above</p>
+      <div class="ring"><b>Artificial intelligence</b><span>Also holds rule-based systems, search, planning</span></div>
+      <div class="ring"><b>Machine learning</b><span>Learns patterns from data instead of hand-coded rules</span></div>
+      <div class="ring"><b>Deep learning</b><span>Multi-layer neural networks</span></div>
+      <div class="ring"><b>Generative AI</b><span>Produces content rather than predicting labels</span></div>
+      <div class="ring"><b>Applied LLM engineering</b><span>RAG, agents, LangGraph — building with models, not training them</span></div>
+    </div>
+  </header>
+</div>
+
+<div class="toolbar">
+  <div class="toolbar-inner">
+    <input id="q" type="search" placeholder="Search any term — LoRA, DBSCAN, drift, ROC-AUC…" aria-label="Search terms">
+    <div class="chips" id="chips">
+      <button class="chip" data-f="all" aria-pressed="true">All</button>
+      <button class="chip" data-f="build" aria-pressed="false">Make models</button>
+      <button class="chip" data-f="use" aria-pressed="false">Use models</button>
+      <button class="chip" data-f="ask" aria-pressed="false">Answer questions</button>
+      <button class="chip" data-f="run" aria-pressed="false">Keep it running</button>
+    </div>
+    <span class="count" id="count"></span>
+  </div>
+</div>
+
+<div class="wrap">
+<main>
+
+<section data-fam="build">
+  <div class="sec-head"><h2>Machine learning</h2><span class="tag t-build">Make models</span></div>
+  <p class="sec-note">Split by how the system gets its feedback. Deep learning is not a fifth branch — it is a technique used inside all four.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Supervised</h3><p>Labelled data — you know the answer</p>
+      <ul>
+        <li>Regression <i>predict a number</i></li>
+        <li>Linear, ridge, lasso <i>regression</i></li>
+        <li>Classification <i>predict a class</i></li>
+        <li>Logistic regression, naive Bayes <i>classic</i></li>
+        <li>KNN, SVM, decision trees <i>classic</i></li>
+        <li>Random forest, bagging <i>ensemble</i></li>
+        <li>XGBoost, LightGBM, CatBoost <i>boosting</i></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Unsupervised</h3><p>No labels — find the structure</p>
+      <ul>
+        <li>K-means, DBSCAN <i>clustering</i></li>
+        <li>Hierarchical, Gaussian mixture <i>clustering</i></li>
+        <li>PCA, SVD <i>dim. reduction</i></li>
+        <li>t-SNE, UMAP <i>visualisation</i></li>
+        <li>Association rules <i>basket analysis</i></li>
+        <li>Isolation forest, one-class SVM <i>anomaly</i></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Self-supervised</h3><p>Labels generated from the data itself</p>
+      <ul>
+        <li>Next-token prediction <i>how LLMs train</i></li>
+        <li>Masked language modelling <i>BERT-style</i></li>
+        <li>Contrastive learning <i>CLIP-style</i></li>
+        <li>Semi-supervised <i>few labels + many</i></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Reinforcement learning</h3><p>Learns from reward and penalty</p>
+      <ul>
+        <li>Q-learning, SARSA <i>value-based</i></li>
+        <li>Deep Q-networks <i>DQN</i></li>
+        <li>Policy gradients, PPO <i>policy-based</i></li>
+        <li>Actor-critic <i>hybrid</i></li>
+        <li>RLHF <i>aligns chat models</i></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>The machinery underneath</h3><p>Applies to every branch above</p>
+      <ul>
+        <li>Feature engineering, selection</li>
+        <li>Scaling, encoding</li>
+        <li>Train / validation / test split</li>
+        <li>Cross-validation</li>
+        <li>Loss functions, gradient descent</li>
+        <li>Regularisation, bias–variance</li>
+        <li>Overfitting, underfitting</li>
+        <li>Hyperparameter tuning <i>grid, Bayesian</i></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Evaluation metrics</h3><p>How you know it worked</p>
+      <ul>
+        <li>Accuracy, precision, recall <i>classification</i></li>
+        <li>F1 score, ROC-AUC <i>classification</i></li>
+        <li>Confusion matrix <i>classification</i></li>
+        <li>RMSE, MAE, R² <i>regression</i></li>
+        <li>Silhouette score <i>clustering</i></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section data-fam="build">
+  <div class="sec-head"><h2>Deep learning</h2><span class="tag t-build">Make models</span></div>
+  <p class="sec-note">A sub-branch of ML using multi-layer neural networks. Pick the architecture that matches the shape of your data.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Core concepts</h3><p>True of every architecture</p>
+      <ul>
+        <li>Neurons, layers, weights</li>
+        <li>ReLU, sigmoid, tanh, softmax <i>activations</i></li>
+        <li>Forward pass, backpropagation</li>
+        <li>Epochs, batches, learning rate</li>
+        <li>Vanishing gradients</li>
+        <li>Dropout, batch normalisation</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Architectures</h3><p>Matched to data shape</p>
+      <ul>
+        <li>ANN / MLP <i>tabular</i></li>
+        <li>CNN — ResNet, VGG, U-Net <i>images</i></li>
+        <li>RNN, LSTM, GRU <i>sequences</i></li>
+        <li>Transformers <i>now dominant</i></li>
+        <li>Autoencoders, VAEs <i>compression</i></li>
+        <li>GANs <i>synthetic data</i></li>
+        <li>Diffusion models <i>generation</i></li>
+        <li>Graph neural networks <i>networks</i></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Training techniques</h3><p>Reuse and shrink</p>
+      <ul>
+        <li>Transfer learning</li>
+        <li>Fine-tuning</li>
+        <li>Data augmentation</li>
+        <li>Knowledge distillation</li>
+        <li>Quantisation, pruning</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section data-fam="build">
+  <div class="sec-head"><h2>Application domains</h2><span class="tag t-build">Make models</span></div>
+  <p class="sec-note">Where ML and deep learning get pointed at real problems. Most people specialise in one of these.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>NLP</h3><p>Text understanding</p>
+      <ul>
+        <li>Tokenisation, embeddings</li>
+        <li>Named entity recognition</li>
+        <li>Sentiment analysis</li>
+        <li>Translation, summarisation</li>
+        <li>Question answering, topic modelling</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Computer vision</h3><p>Pixels in, meaning out</p>
+      <ul>
+        <li>Image classification</li>
+        <li>Object detection <i>YOLO, R-CNN</i></li>
+        <li>Segmentation <i>semantic, instance</i></li>
+        <li>OCR, pose estimation</li>
+        <li>Face recognition, video analysis</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Speech and audio</h3><p>Waveforms and spectrograms</p>
+      <ul>
+        <li>Speech to text</li>
+        <li>Text to speech</li>
+        <li>Speaker identification</li>
+        <li>Music generation</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Time series</h3><p>Ordered data over time</p>
+      <ul>
+        <li>ARIMA, Prophet <i>classical</i></li>
+        <li>LSTM, temporal transformers <i>deep</i></li>
+        <li>Seasonality, trend decomposition</li>
+        <li>Anomaly detection</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Recommender systems</h3><p>What to show next</p>
+      <ul>
+        <li>Collaborative filtering</li>
+        <li>Content-based filtering</li>
+        <li>Matrix factorisation</li>
+        <li>Hybrid, two-tower models</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Robotics and multimodal</h3><p>Acting in the world</p>
+      <ul>
+        <li>Perception, control</li>
+        <li>SLAM, sim-to-real</li>
+        <li>CLIP <i>text + image</i></li>
+        <li>Vision-language models</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section data-fam="build">
+  <div class="sec-head"><h2>Generative AI</h2><span class="tag t-build">Make models</span></div>
+  <p class="sec-note">Models that produce new content. The layer where training pipelines and prompting vocabulary both live.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Model families</h3><p>What generates what</p>
+      <ul>
+        <li>LLMs <i>GPT, Claude, Llama</i></li>
+        <li>LLMs <i>Gemini, Mistral, Qwen</i></li>
+        <li>Image generation <i>diffusion</i></li>
+        <li>Video generation</li>
+        <li>Audio and voice generation</li>
+        <li>Code generation</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>How they are built</h3><p>Three stages, in order</p>
+      <ul>
+        <li>Pretraining <i>self-supervised</i></li>
+        <li>Supervised fine-tuning <i>SFT</i></li>
+        <li>Alignment <i>RLHF, DPO</i></li>
+        <li>Reasoning models <i>think before answering</i></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Inference vocabulary</h3><p>Knobs you actually turn</p>
+      <ul>
+        <li>Tokens, context window</li>
+        <li>Temperature, top-p <i>sampling</i></li>
+        <li>Zero-shot, few-shot <i>prompting</i></li>
+        <li>Chain of thought</li>
+        <li>Structured output</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Adapting a model</h3><p>Cheaper than retraining</p>
+      <ul>
+        <li>LoRA, QLoRA <i>PEFT</i></li>
+        <li>Adapters</li>
+        <li>Quantisation <i>GGUF, local runs</i></li>
+        <li>Distillation into small models</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Known failure modes</h3><p>What you will be debugging</p>
+      <ul>
+        <li>Hallucination</li>
+        <li>Grounding, citation</li>
+        <li>Evaluating open-ended output</li>
+        <li>Prompt sensitivity</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section data-fam="use">
+  <div class="sec-head"><h2>Applied LLM engineering</h2><span class="tag t-use">Use models</span></div>
+  <p class="sec-note">Building products with models rather than training them. LangGraph lives here. Least maths, most systems design — and the most crowded entry point.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>RAG</h3><p>Retrieval-augmented generation</p>
+      <ul>
+        <li>Chunking strategies</li>
+        <li>Embedding models</li>
+        <li>Similarity search, hybrid search</li>
+        <li>Reranking</li>
+        <li>Agentic RAG, GraphRAG</li>
+        <li>Contextual retrieval</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Vector databases</h3><p>Where embeddings live</p>
+      <ul>
+        <li>Pinecone, Weaviate</li>
+        <li>Qdrant, Chroma</li>
+        <li>FAISS <i>library, not a service</i></li>
+        <li>pgvector <i>inside Postgres</i></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Agents</h3><p>Models that plan and act in loops</p>
+      <ul>
+        <li>ReAct <i>reason + act</i></li>
+        <li>Plan and execute</li>
+        <li>Reflection <i>self-critique</i></li>
+        <li>Memory <i>short, long, episodic</i></li>
+        <li>Multi-agent <i>supervisor, handoff</i></li>
+        <li>Human in the loop</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Tooling</h3><p>Frameworks and protocols</p>
+      <ul>
+        <li>Tool use / function calling</li>
+        <li>MCP <i>model–tool protocol</i></li>
+        <li>LangChain, LangGraph</li>
+        <li>LlamaIndex, CrewAI</li>
+        <li>AutoGen, OpenAI Agents SDK</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Guardrails and evaluation</h3><p>Stops it going wrong in public</p>
+      <ul>
+        <li>Output validation, schemas</li>
+        <li>Prompt injection defence</li>
+        <li>LLM as judge</li>
+        <li>Tracing <i>LangSmith, Langfuse</i></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Cost and latency</h3><p>The part that decides if it ships</p>
+      <ul>
+        <li>Prompt caching</li>
+        <li>Model routing</li>
+        <li>Batching</li>
+        <li>Small-model fallbacks</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section data-fam="run">
+  <div class="sec-head"><h2>MLOps and LLMOps</h2><span class="tag t-run">Keep it running</span></div>
+  <p class="sec-note">Getting models into production and keeping them alive after the demo. Mostly software engineering wearing an ML hat.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Tracking and versioning</h3><p>Reproducibility</p>
+      <ul>
+        <li>DVC <i>data versioning</i></li>
+        <li>MLflow, Weights &amp; Biases</li>
+        <li>Experiment tracking</li>
+        <li>Model registry</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Serving</h3><p>Turning a model into an endpoint</p>
+      <ul>
+        <li>FastAPI</li>
+        <li>TorchServe</li>
+        <li>vLLM <i>fast LLM serving</i></li>
+        <li>Ollama <i>local models</i></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Infrastructure</h3><p>Where it runs</p>
+      <ul>
+        <li>Docker, Kubernetes</li>
+        <li>CI/CD for models</li>
+        <li>AWS SageMaker</li>
+        <li>GCP Vertex AI, Azure ML</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Data plumbing</h3><p>Feeding the model</p>
+      <ul>
+        <li>Airflow <i>orchestration</i></li>
+        <li>Kafka <i>streaming</i></li>
+        <li>Spark <i>large batch</i></li>
+        <li>Feature stores</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Monitoring</h3><p>Models decay silently</p>
+      <ul>
+        <li>Data drift</li>
+        <li>Concept drift</li>
+        <li>Performance decay</li>
+        <li>Logging, alerting</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section data-fam="ask">
+  <div class="sec-head"><h2>Data science</h2><span class="tag t-ask">Answer questions</span></div>
+  <p class="sec-note">A parallel track, not a rung on the AI ladder. The output is a decision, not a deployed model. Overlaps with ML but the daily work is statistics and communication.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Statistical foundations</h3><p>The actual core of the job</p>
+      <ul>
+        <li>Descriptive, inferential statistics</li>
+        <li>Probability distributions</li>
+        <li>Hypothesis testing, p-values</li>
+        <li>A/B testing, experiment design</li>
+        <li>Causal inference</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Data wrangling</h3><p>Most of the hours go here</p>
+      <ul>
+        <li>SQL <i>non-negotiable</i></li>
+        <li>pandas, NumPy</li>
+        <li>Cleaning, missing values</li>
+        <li>Outlier handling</li>
+        <li>Joins, aggregation</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Exploration and visuals</h3><p>Seeing before modelling</p>
+      <ul>
+        <li>EDA</li>
+        <li>matplotlib, seaborn, plotly</li>
+        <li>Tableau, Power BI</li>
+        <li>Dashboards</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Business analytics</h3><p>What stakeholders ask for</p>
+      <ul>
+        <li>Cohort analysis</li>
+        <li>Funnel analysis</li>
+        <li>Segmentation</li>
+        <li>KPI definition</li>
+        <li>Storytelling with data</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section data-fam="ask run build use">
+  <div class="sec-head"><h2>Roles, disentangled</h2><span class="tag t-run">All families</span></div>
+  <p class="sec-note">These titles overlap in job ads but not in daily work. Pick the row whose middle column you would enjoy doing on a Tuesday.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Data analyst</h3><p>SQL, dashboards, reporting</p>
+      <ul><li>No modelling <i>entry point</i></li></ul>
+    </div>
+    <div class="card">
+      <h3>Data engineer</h3><p>Pipelines, warehouses, Spark, Airflow</p>
+      <ul><li>Builds the plumbing <i>infra</i></li></ul>
+    </div>
+    <div class="card">
+      <h3>Data scientist</h3><p>Statistics, analysis, some classical ML</p>
+      <ul><li>Answers questions <i>stats</i></li></ul>
+    </div>
+    <div class="card">
+      <h3>ML engineer</h3><p>Builds and deploys models</p>
+      <ul><li>Heavier software engineering <i>build</i></li></ul>
+    </div>
+    <div class="card">
+      <h3>AI / LLM engineer</h3><p>RAG, agents, LLM applications</p>
+      <ul><li>Least maths, most systems <i>use</i></li></ul>
+    </div>
+    <div class="card">
+      <h3>Research scientist</h3><p>New architectures and methods</p>
+      <ul><li>PhD-heavy <i>research</i></li></ul>
+    </div>
+  </div>
+</section>
+
+<section data-fam="build use ask run">
+  <div class="sec-head"><h2>Cross-cutting foundations</h2><span class="tag t-build">Everything</span></div>
+  <p class="sec-note">Sits underneath all four families. You can defer these, but the depth you can eventually reach is capped by them.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Mathematics</h3><p>How much depends on the family</p>
+      <ul>
+        <li>Linear algebra <i>vectors, matrices</i></li>
+        <li>Calculus <i>derivatives, gradients</i></li>
+        <li>Probability and statistics</li>
+        <li>Optimisation</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Programming</h3><p>Non-negotiable everywhere</p>
+      <ul>
+        <li>Python</li>
+        <li>NumPy, pandas</li>
+        <li>Git</li>
+        <li>APIs, basic system design</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Safety and ethics</h3><p>Increasingly a legal requirement</p>
+      <ul>
+        <li>Bias, fairness</li>
+        <li>Interpretability <i>SHAP, LIME</i></li>
+        <li>Privacy</li>
+        <li>Alignment</li>
+        <li>Regulation <i>EU AI Act</i></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="pin">
+  <b>Three things people get wrong</b>
+  <ol>
+    <li>Deep learning is not a type of learning. It is an architecture choice usable inside supervised, unsupervised, self-supervised and reinforcement learning alike.</li>
+    <li>Data science is not a stage on the way to AI. It is a neighbouring job with a different deliverable.</li>
+    <li>LangGraph and agents sit in the innermost ring. That is where much of the paid work currently is, but it rests on four layers that become black boxes if you skip them.</li>
+  </ol>
+</div>
+
+</main>
+
+<footer>
+  <div>Use the search box for any single term · filter chips narrow by family</div>
+  <div style="margin-top:8px">Continue to <a href="ai-field-notes.html" style="color:var(--build)">page two — the full written breakdown</a> · or <a href="ai-field-examples.html" style="color:var(--build)">page three — real examples</a></div>
+</footer>
+</div>
+
+<script>
+(function(){
+  var q = document.getElementById('q');
+  var count = document.getElementById('count');
+  var chips = document.querySelectorAll('.chip');
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section'));
+  var family = 'all';
+
+  var items = [];
+  sections.forEach(function(sec){
+    sec.querySelectorAll('.card').forEach(function(card){
+      var nodes = card.querySelectorAll('h3, p, li');
+      var originals = [];
+      nodes.forEach(function(n){ originals.push(n.innerHTML); });
+      items.push({sec:sec, card:card, nodes:nodes, originals:originals, text:card.textContent.toLowerCase()});
+    });
+  });
+
+  function clearMarks(it){
+    for (var i=0;i<it.nodes.length;i++){ it.nodes[i].innerHTML = it.originals[i]; }
+  }
+
+  function highlight(it, term){
+    var re = new RegExp('(' + term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')','gi');
+    for (var i=0;i<it.nodes.length;i++){
+      var html = it.originals[i];
+      if (html.toLowerCase().indexOf(term) === -1) { it.nodes[i].innerHTML = html; continue; }
+      it.nodes[i].innerHTML = html.replace(/>([^<]+)</g, function(m, txt){
+        return '>' + txt.replace(re, '<mark>$1</mark>') + '<';
+      });
+    }
+  }
+
+  function apply(){
+    var term = q.value.trim().toLowerCase();
+    var shown = 0;
+    items.forEach(function(it){
+      var famOk = family === 'all' || (it.sec.dataset.fam || '').indexOf(family) !== -1;
+      var textOk = !term || it.text.indexOf(term) !== -1;
+      var visible = famOk && textOk;
+      it.card.classList.toggle('hide', !visible);
+      clearMarks(it);
+      if (visible && term) highlight(it, term);
+      if (visible) shown++;
+    });
+    sections.forEach(function(sec){
+      var any = sec.querySelector('.card:not(.hide)');
+      sec.classList.toggle('hide', !any);
+    });
+    count.textContent = shown + (shown === 1 ? ' card' : ' cards');
+  }
+
+  q.addEventListener('input', apply);
+  chips.forEach(function(c){
+    c.addEventListener('click', function(){
+      family = c.dataset.f;
+      chips.forEach(function(o){ o.setAttribute('aria-pressed', String(o === c)); });
+      apply();
+    });
+  });
+  apply();
+})();
+</script>
+</body>
+</html>
