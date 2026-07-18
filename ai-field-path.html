@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI field map — the pathway</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E7ECEF;--card:#FFFFFF;--ink:#0F1E2B;--muted:#5D6E7C;--line:#C7D2D9;
+  --build:#3A34A8;--build-soft:#E6E4F7;
+  --use:#0F6E5C;--use-soft:#DEEDE8;
+  --ask:#9A4A22;--ask-soft:#F6E7DE;
+  --run:#42535F;--run-soft:#E3E9ED;
+  --shell:#F5F8F9;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+.pagenav{display:flex;margin:28px 0 0;border:1px solid var(--ink);width:fit-content;max-width:100%;flex-wrap:wrap}
+.pagenav a{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:9px 14px;text-decoration:none;color:var(--muted);border-right:1px solid var(--ink)}
+.pagenav a:last-child{border-right:none}
+.pagenav a[aria-current="page"]{background:var(--ink);color:var(--paper)}
+.pagenav a:hover:not([aria-current]){background:var(--card);color:var(--ink)}
+
+.masthead{padding:20px 0 30px;border-bottom:2px solid var(--ink)}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+h1{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(32px,5.5vw,54px);line-height:1.04;letter-spacing:-.03em;margin:0 0 16px}
+h1 em{font-style:normal;color:var(--muted)}
+.standfirst{max-width:64ch;margin:0;color:var(--muted);font-size:17px}
+
+.bar{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line);padding:12px 0;margin:26px 0 34px}
+.bar-inner{max-width:1180px;margin:0 auto;padding:0 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.track{flex:1;min-width:160px;height:8px;background:var(--card);border:1px solid var(--line)}
+.fill{height:100%;background:var(--build);width:0%;transition:width .25s}
+.pct{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);white-space:nowrap}
+.reset{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:6px 10px;border:1px solid var(--line);background:var(--card);cursor:pointer;color:var(--muted)}
+.reset:hover{border-color:var(--ink);color:var(--ink)}
+
+.stage{background:var(--card);border:1px solid var(--line);padding:22px 24px;margin:0 0 16px}
+.stage.done{border-left:3px solid var(--use);background:var(--use-soft)}
+.stage-head{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.num{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);padding-top:6px}
+.stage h2{font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:22px;letter-spacing:-.02em;margin:0 0 2px;flex:1;min-width:180px}
+.tag{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;border:1px solid currentColor;align-self:flex-start;margin-top:4px}
+.t-build{color:var(--build);background:var(--build-soft)}
+.t-use{color:var(--use);background:var(--use-soft)}
+.t-run{color:var(--run);background:var(--run-soft)}
+.t-ask{color:var(--ask);background:var(--ask-soft)}
+.why{color:var(--muted);font-size:14px;margin:6px 0 16px}
+
+.covers{margin:0 0 18px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 20px}
+.covers li{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:14px;border-bottom:1px dotted var(--line)}
+.covers input{margin:5px 0 0;accent-color:var(--build);flex-shrink:0;cursor:pointer;width:15px;height:15px}
+.covers label{cursor:pointer;flex:1}
+.covers input:checked + label{color:var(--muted);text-decoration:line-through}
+
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line)}
+.check{padding:12px 14px}
+.check + .check{border-left:1px solid var(--line)}
+.check .k{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.check p{margin:0;font-size:14px}
+
+.gate{
+  display:flex;align-items:center;gap:10px;margin:16px 0 0;padding:12px 14px;
+  border:1px dashed var(--line);background:var(--shell);cursor:pointer
+}
+.gate input{accent-color:var(--use);width:17px;height:17px;cursor:pointer}
+.gate span{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.stage.done .gate{border-color:var(--use);background:transparent}
+.stage.done .gate span{color:var(--use)}
+
+h3.sect{font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:24px;letter-spacing:-.02em;margin:44px 0 4px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+p.sect-note{color:var(--muted);font-size:14px;margin:0 0 20px;max-width:66ch}
+
+table{width:100%;border-collapse:collapse;margin:0 0 18px;font-size:14px;background:var(--card);border:1px solid var(--line)}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:none}
+th{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td:first-child{font-weight:500;white-space:nowrap}
+
+.pin{border-left:3px solid var(--ink);background:var(--card);padding:18px 20px;margin:26px 0 0}
+.pin b{font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:16px}
+.pin p{margin:10px 0 0;font-size:14.5px}
+footer{border-top:2px solid var(--ink);padding:22px 0 60px;font-size:13px;color:var(--muted);margin-top:50px}
+
+@media (max-width:640px){
+  .checks{grid-template-columns:1fr}
+  .check + .check{border-left:none;border-top:1px solid var(--line)}
+}
+@media print{body{background:#fff}.bar,.pagenav{display:none}.stage{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="pagenav">
+    <a href="index.html">1 · Visual map</a>
+    <a href="ai-field-notes.html">2 · Full breakdown</a>
+    <a href="ai-field-examples.html">3 · Examples</a>
+    <a href="ai-field-path.html" aria-current="page">4 · Pathway</a>
+  </nav>
+
+  <header class="masthead">
+    <p class="eyebrow">Page four · dependency order</p>
+    <h1>What to learn next,<br><em>and how to know you're ready</em></h1>
+    <p class="standfirst">No weeks, no months. Each stage has a skip test and a done test. You move when you pass the check — whether that took three days or three weeks. Progress is saved in this browser.</p>
+  </header>
+</div>
+
+<div class="bar">
+  <div class="bar-inner">
+    <span class="pct" id="pct">0 of 9 stages</span>
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <button class="reset" id="reset">Reset progress</button>
+  </div>
+</div>
+
+<div class="wrap">
+<main id="out"></main>
+
+  <h3 class="sect">Optional branches</h3>
+  <p class="sect-note">Parallel, not sequential. Take one after stage 7 if a project needs it — not because the list exists.</p>
+  <table>
+    <thead><tr><th>Branch</th><th>Unlocks</th><th>Take it if</th></tr></thead>
+    <tbody>
+      <tr><td>Computer vision</td><td>CNNs, YOLO, segmentation, OCR</td><td>You want to work with images or video</td></tr>
+      <tr><td>Time series</td><td>ARIMA, Prophet, forecasting models</td><td>Forecasting matters to you</td></tr>
+      <tr><td>Recommenders</td><td>Collaborative filtering, ranking</td><td>Personalisation interests you</td></tr>
+      <tr><td>Reinforcement learning</td><td>Q-learning, PPO, policy gradients</td><td>Robotics or research interest only</td></tr>
+      <tr><td>MLOps depth</td><td>Kubernetes, pipelines, scale</td><td>You lean toward infrastructure</td></tr>
+    </tbody>
+  </table>
+
+  <div class="pin">
+    <b>Two rules for the whole path</b>
+    <p><strong>Every stage produces something that runs.</strong> Not notes. If a stage ends without working code you wrote yourself, you did not finish it.</p>
+    <p><strong>Build one thing per stage using your own data.</strong> By the end, the pathway is your portfolio — and it is one no course graduate can match.</p>
+    <p><strong>And the trap:</strong> you will be tempted to jump to stage 8, because it is the exciting part and you would be good at it immediately. That is exactly why it is a trap. Something that already works makes stages 4 to 7 much harder to go back to.</p>
+  </div>
+
+  <footer>
+    <div>Progress is stored locally in this browser only · clearing site data resets it</div>
+    <div style="margin-top:8px"><a href="index.html" style="color:var(--build)">Page one</a> · <a href="ai-field-notes.html" style="color:var(--build)">page two</a> · <a href="ai-field-examples.html" style="color:var(--build)">page three</a></div>
+  </footer>
+</div>
+
+<script>
+var STAGES = [
+{n:"Python for data", tag:"build", why:"Not Python. Python for data — a different thing.",
+ covers:["NumPy arrays and vectorisation","pandas: indexing, filtering","groupby and aggregation","Joins and merges","Missing values, reshaping","matplotlib and seaborn"],
+ skip:"You can load a messy CSV, group by two columns, join to a second dataframe and plot it — without looking anything up.",
+ done:"You take a dataset you have never seen and answer five questions about it in under an hour without googling pandas syntax."},
+
+{n:"Data intuition and statistics", tag:"ask", why:"Before any modelling. Looking before you model is a discipline, not a step.",
+ covers:["Distributions and their shapes","Mean vs median vs mode","Variance, standard deviation","Correlation and its limits","Sampling and selection bias","Exploratory data analysis"],
+ skip:"You can explain why correlation is not causation using an example from your own data, and say what a long tail does to an average.",
+ done:"Given a new dataset you can describe its shape, spot what is wrong with it, and say what it can and cannot answer — before writing a model."},
+
+{n:"Maths, the subset that matters", tag:"build", why:"Do this alongside stage 4, not before it. Maths without a use case does not stick.",
+ covers:["Vectors and matrices","Matrix multiplication, dot products","Dimensions, geometrically","Derivatives and partial derivatives","Gradients and the chain rule","Conditional probability, Bayes"],
+ skip:"You can explain what a gradient is geometrically and why gradient descent moves the direction it does.",
+ done:"You can read the maths in a beginner ML article without skipping over it."},
+
+{n:"Classical machine learning", tag:"build", why:"The core. The stage most people skip and most interviewers probe.",
+ covers:["Linear regression","Logistic regression","K-nearest neighbours","Decision trees","Random forest","Gradient boosting (XGBoost)","K-means and DBSCAN","PCA","Train / validation / test","Cross-validation","Precision, recall, F1, ROC-AUC","RMSE, MAE, R²"],
+ skip:"You can explain why you would pick random forest over logistic regression for a specific problem, and name the tradeoff.",
+ done:"You take raw data, beat a naive baseline, and justify every choice — why that algorithm, why those features, why that metric."},
+
+{n:"The discipline layer", tag:"build", why:"Short, unglamorous, highest value on this page. This is what makes you trustworthy with a model.",
+ covers:["Overfitting from learning curves","Underfitting","Data leakage","Bias–variance tradeoff","Feature engineering","Feature selection","Imbalanced classes","Regularisation","Hyperparameter tuning","Why validation scores flatter"],
+ skip:"You can name three ways leakage sneaks into a time series problem.",
+ done:"You can look at someone else's model and find the flaw in their evaluation. This is a real interview question and it filters hard."},
+
+{n:"Deep learning foundations", tag:"build", why:"Now, not before. Everything here is easier with stages 4 and 5 solid.",
+ covers:["Neurons, layers, weights","Activation functions","Forward pass and loss","Backpropagation","Optimisers, learning rate","Epochs and batches","Dropout, batch norm, early stopping","PyTorch tensors and autograd","Writing a training loop by hand"],
+ skip:"You can write a training loop from scratch without a template.",
+ done:"You train a network on a real problem, and when it fails to converge you diagnose why instead of randomly changing the learning rate."},
+
+{n:"Transformers", tag:"build", why:"The gateway to everything modern. Its own stage, not a footnote.",
+ covers:["Embeddings and vector space","Tokenisation","Attention, properly understood","Self-attention, multi-head","Positional encoding","Encoder vs decoder","Pretraining","Fine-tuning and alignment"],
+ skip:"You can explain why attention replaced RNNs in terms of parallelism, not just 'it is better'.",
+ done:"You can read the architecture section of a model release and follow it."},
+
+{n:"Applied LLM engineering", tag:"use", why:"Your systems background makes this fast — which is exactly why it comes after stage 7, not instead of it.",
+ covers:["Chunking strategies","Embedding model choice","Vector databases","Similarity and hybrid search","Reranking","Evaluating retrieval separately","Tool use and function calling","ReAct and plan-execute","Agent memory","Reflection","MCP","LangGraph: state, nodes, edges","Human in the loop","Guardrails, prompt injection","Tracing and evaluation","Cost and latency"],
+ skip:"Nothing. Even if you have shipped a RAG app, the retrieval evaluation piece is almost certainly a gap.",
+ done:"Your retrieval quality is something you measure and improve deliberately, not something you tweak until the demo looks good."},
+
+{n:"Production", tag:"run", why:"Mostly familiar ground in new clothing, given what you have already built.",
+ covers:["Serving with FastAPI, vLLM","Containerisation","Experiment tracking, MLflow","Model registry","Data and model versioning","Data drift","Concept drift","Retraining pipelines","Feature stores"],
+ skip:"You have deployed and monitored a model in production. A deployed web app does not count — models fail silently and differently.",
+ done:"A model you deployed has run long enough that you have watched it degrade."}
+];
+
+(function(){
+  var KEY = 'ai-path-progress-v1';
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e){ state = {}; }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+
+  var out = document.getElementById('out');
+  var tagClass = {build:'t-build', use:'t-use', run:'t-run', ask:'t-ask'};
+  var tagText = {build:'Make models', use:'Use models', run:'Keep it running', ask:'Answer questions'};
+
+  STAGES.forEach(function(s, i){
+    var id = 's' + i;
+    var el = document.createElement('section');
+    el.className = 'stage';
+    el.id = id;
+
+    var html = '<div class="stage-head"><span class="num">' + String(i+1).padStart(2,'0') + '</span>' +
+      '<h2>' + s.n + '</h2>' +
+      '<span class="tag ' + tagClass[s.tag] + '">' + tagText[s.tag] + '</span></div>' +
+      '<p class="why">' + s.why + '</p><ul class="covers">';
+
+    s.covers.forEach(function(c, j){
+      var cid = id + '-c' + j;
+      var on = state[cid] ? ' checked' : '';
+      html += '<li><input type="checkbox" id="' + cid + '"' + on + '><label for="' + cid + '">' + c + '</label></li>';
+    });
+
+    html += '</ul><div class="checks">' +
+      '<div class="check"><p class="k">Skip if</p><p>' + s.skip + '</p></div>' +
+      '<div class="check"><p class="k">Done when</p><p>' + s.done + '</p></div></div>' +
+      '<label class="gate"><input type="checkbox" id="' + id + '-gate"' + (state[id+'-gate'] ? ' checked' : '') + '>' +
+      '<span>Stage complete — I pass the done test</span></label>';
+
+    el.innerHTML = html;
+    out.appendChild(el);
+    if (state[id + '-gate']) el.classList.add('done');
+  });
+
+  function refresh(){
+    var done = 0;
+    STAGES.forEach(function(s, i){
+      if (state['s' + i + '-gate']) done++;
+    });
+    document.getElementById('pct').textContent = done + ' of ' + STAGES.length + ' stages';
+    document.getElementById('fill').style.width = (done / STAGES.length * 100) + '%';
+  }
+
+  out.addEventListener('change', function(e){
+    if (e.target.type !== 'checkbox') return;
+    state[e.target.id] = e.target.checked;
+    save();
+    if (e.target.id.indexOf('-gate') !== -1){
+      e.target.closest('.stage').classList.toggle('done', e.target.checked);
+      refresh();
+    }
+  });
+
+  document.getElementById('reset').addEventListener('click', function(){
+    state = {}; save();
+    out.querySelectorAll('input[type=checkbox]').forEach(function(c){ c.checked = false; });
+    out.querySelectorAll('.stage').forEach(function(s){ s.classList.remove('done'); });
+    refresh();
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>
