@@ -2,7 +2,7 @@
 
 A three-page static reference for how the AI field is structured — what sits under what, written for someone orienting themselves before choosing a specialisation.
 
-**Live:** `https://<username>.github.io/<repo-name>/`
+**Live:** `https://ehsanellahii.github.io/ai-map/`
 
 ## Pages
 
